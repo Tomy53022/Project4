@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrar Cuentas - Jurado de Votación</title>
+<style>
+  :root{
+    --text-dark: #1a1a1a;
+    --text-gray: #8a8a8a;
+    --line-gray: #dcdcdc;
+    --btn-black: #171717;
+    --tag-yellow: #f0b429;
+    --danger: #c0392b;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f4f4;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .contenedor {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 24px;
+    color: var(--text-dark);
+    margin-bottom: 4px;
+  }
+
+  p.subtitulo {
+    color: var(--text-gray);
+    font-size: 13px;
+    margin-top: 0;
+    margin-bottom: 30px;
+  }
+
+  .tarjeta {
+    background: #fff;
+    border-radius: 10px;
+    padding: 28px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    margin-bottom: 30px;
+  }
+
+  .fila-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-dark);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line-gray);
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--btn-black);
+  }
+
+  button.crear {
+    background: var(--btn-black);
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    padding: 11px 26px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  button.crear:hover { background: #000; }
+  button.crear:disabled { background: #777; cursor: not-allowed; }
+
+  .msg {
+    font-size: 13px;
+    margin-top: 12px;
+    min-height: 16px;
+  }
+  .msg.error { color: var(--danger); }
+  .msg.exito { color: #1e7e34; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line-gray);
+  }
+
+  th { color: var(--text-gray); font-weight: 600; }
+
+  .rol-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .rol-jurado { background: #e6f0ff; color: #1a56b0; }
+  .rol-administrador { background: #fdecea; color: var(--danger); }
+
+  button.eliminar {
+    background: none;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button.eliminar:hover { background: var(--danger); color: #fff; }
+
+  a.volver {
+    font-size: 13px;
+    color: var(--text-dark);
+    text-decoration: none;
+    display: inline-block;
+    margin-bottom: 18px;
+  }
+  a.volver:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="contenedor">
+  <a class="volver" href="login.html">&larr; Volver al inicio de sesión</a>
+
+  <h1>Administrar cuentas</h1>
+  <p class="subtitulo">Agrega y gestiona las cuentas guardadas en la base de datos (usuarios.db)</p>
+
+  <div class="tarjeta">
+    <form id="formCuenta">
+      <div class="fila-form">
+        <div>
+          <label for="usuario">Nombre de usuario</label>
+          <input type="text" id="usuario" required>
+        </div>
+        <div>
+          <label for="correo">Correo</label>
+          <input type="email" id="correo" required>
+        </div>
+      </div>
+      <div class="fila-form">
+        <div>
+          <label for="contrasena">Contraseña</label>
+          <input type="password" id="contrasena" required>
+        </div>
+        <div>
+          <label for="rol">Rol</label>
+          <select id="rol" required>
+            <option value="Jurado">Jurado</option>
+            <option value="Administrador">Administrador</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="crear" id="btnCrear">Agregar cuenta</button>
+      <div class="msg" id="msgForm"></div>
+    </form>
+  </div>
+
+  <div class="tarjeta">
+    <table>
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Correo</th>
+          <th>Rol</th>
+          <th>Creado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tablaCuentas">
+        <tr><td colspan="5">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const formCuenta = document.getElementById('formCuenta');
+  const msgForm = document.getElementById('msgForm');
+  const btnCrear = document.getElementById('btnCrear');
+  const tablaCuentas = document.getElementById('tablaCuentas');
+
+  async function cargarCuentas() {
+    tablaCuentas.innerHTML = '<tr><td colspan="5">Cargando...</td></tr>';
+    try {
+      const resp = await fetch('/api/usuarios');
+      const cuentas = await resp.json();
+
+      if (cuentas.length === 0) {
+        tablaCuentas.innerHTML = '<tr><td colspan="5">Aún no hay cuentas registradas.</td></tr>';
+        return;
+      }
+
+      tablaCuentas.innerHTML = cuentas.map(c => `
+        <tr>
+          <td>${escapeHtml(c.usuario)}</td>
+          <td>${escapeHtml(c.correo)}</td>
+          <td><span class="rol-badge rol-${c.rol.toLowerCase()}">${escapeHtml(c.rol)}</span></td>
+          <td>${escapeHtml(c.creado_en)}</td>
+          <td><button class="eliminar" data-id="${c.id}">Eliminar</button></td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('.eliminar').forEach(boton => {
+        boton.addEventListener('click', () => eliminarCuenta(boton.dataset.id));
+      });
+    } catch (err) {
+      tablaCuentas.innerHTML = '<tr><td colspan="5">No se pudo conectar con el servidor.</td></tr>';
+    }
+  }
+
+  async function eliminarCuenta(id) {
+    if (!confirm('¿Eliminar esta cuenta?')) return;
+    await fetch(`/api/usuarios/${id}`, { method: 'DELETE' });
+    cargarCuentas();
+  }
+
+  function escapeHtml(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto ?? '';
+    return div.innerHTML;
+  }
+
+  formCuenta.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msgForm.textContent = '';
+    msgForm.className = 'msg';
+
+    const usuario = document.getElementById('usuario').value.trim();
+    const correo = document.getElementById('correo').value.trim();
+    const contrasena = document.getElementById('contrasena').value.trim();
+    const rol = document.getElementById('rol').value;
+
+    btnCrear.disabled = true;
+    btnCrear.textContent = 'Agregando...';
+
+    try {
+      const resp = await fetch('/api/usuarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario, correo, contrasena, rol })
+      });
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        msgForm.textContent = data.error || 'No se pudo crear la cuenta.';
+        msgForm.classList.add('error');
+      } else {
+        msgForm.textContent = 'Cuenta creada correctamente.';
+        msgForm.classList.add('exito');
+        formCuenta.reset();
+        cargarCuentas();
+      }
+    } catch (err) {
+      msgForm.textContent = 'No se pudo conectar con el servidor.';
+      msgForm.classList.add('error');
+    } finally {
+      btnCrear.disabled = false;
+      btnCrear.textContent = 'Agregar cuenta';
+    }
+  });
+
+  cargarCuentas();
+</script>
+
+</body>
+</html>

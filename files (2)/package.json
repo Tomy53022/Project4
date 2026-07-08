@@ -1,0 +1,9 @@
+{
+  "name": "jurado-votacion",
+  "version": "2.0.0",
+  "description": "Sistema de inicio de sesion para jurados de votacion, desplegado en Vercel con Postgres",
+  "dependencies": {
+    "@vercel/postgres": "^0.10.0",
+    "bcryptjs": "^2.4.3"
+  }
+}
